@@ -1,0 +1,46 @@
+# Android / Gradle
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Firma local: nunca subir
+keystore/
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Configuracion de esta maquina
+local.properties
+
+# Binarios grandes (descargar con tools/download-models.ps1)
+app/libs/*.aar
+app/src/main/assets/whisper-base/*.onnx
+app/src/main/assets/whisper-base/base-tokens.txt
+app/src/main/assets/silero_vad.onnx
+
+# Vocabulario privado opcional
+app/src/main/assets/vocabulary.local.txt
+
+# Evidencia local: capturas, getprop, logs y datos del dispositivo
+reports/
+*.log
+
+# Copias locales y temporales
+.private/
+dist/
+*.bak
+*.tmp
+*.zip
+*.7z

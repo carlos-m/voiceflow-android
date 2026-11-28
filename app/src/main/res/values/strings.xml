@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VoiceFlow Spike</string>
+
+    <string name="accessibility_service_label">VoiceFlow: burbuja de dictado</string>
+    <string name="accessibility_service_summary">Muestra una burbuja flotante para dictar y escribe el texto en el campo activo.</string>
+    <string name="accessibility_service_description">VoiceFlow muestra una burbuja flotante sobre las demás apps. Al tocarla graba tu voz, la transcribe en el propio dispositivo y escribe el texto en el campo que tengas enfocado. El audio no se guarda ni se envía a ningún servidor. Este servicio de accesibilidad necesita leer el contenido de la ventana únicamente para localizar el campo editable y aplicar el texto.</string>
+
+    <string name="notif_channel_recording">Grabación de voz</string>
+    <string name="notif_channel_recording_desc">Aviso visible mientras el micrófono está activo.</string>
+    <string name="notif_recording_title">VoiceFlow está grabando</string>
+    <string name="notif_recording_text">Toca la burbuja para detener y transcribir.</string>
+    <string name="notif_idle_title">VoiceFlow listo</string>
+    <string name="notif_idle_text">Toca la línea del borde para dictar.</string>
+</resources>

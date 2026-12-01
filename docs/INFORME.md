@@ -24,7 +24,7 @@ completo del producto sin teclado:
 
 1. Un `AccessibilityService` dibuja un **indicador de borde** con `TYPE_ACCESSIBILITY_OVERLAY`:
    línea fina al 50 %, se expande a una pastilla con micro, se arrastra y se ancla al borde.
-2. Al tocar el micro graba 16 kHz mono PCM16 con `AudioRecord`, con Silero VAD y límite de 20 s.
+2. Al tocar el micro graba 16 kHz mono PCM16 con `AudioRecord` y Silero VAD; la grabación termina cuando pulsas stop (límite de seguridad de 10 min).
 3. Al parar, transcribe en local con sherpa-onnx + Whisper base int8.
 4. Opcionalmente corrige el texto con **OpenCode Go / glm-5.3-flash** (perfil Clarity, solo texto).
 5. Localiza el nodo editable con `FOCUS_INPUT`, lee texto y selección, aplica
@@ -122,8 +122,7 @@ Flujo de un dictado:
 
 1. Toque en la burbuja → comprueba `RECORD_AUDIO` → `startForeground(mic)`.
 2. `AudioRecord` lee bloques de 512 muestras (32 ms) en un hilo dedicado.
-3. Silero VAD marca voz; si hay 1,2 s de silencio, para. Si no hay voz en 8 s, descarta.
-   Límite duro: 20 s.
+3. Silero VAD solo marca si hubo voz; no corta por silencio. Parada solo manual; límite de seguridad: 600 s.
 4. Se libera el micrófono y se para el foreground service.
 5. El worker de ASR carga el modelo si hace falta y decodifica.
 6. `TextInserter` busca `FOCUS_INPUT`, lee texto/selección y aplica `ACTION_SET_TEXT`.
@@ -793,7 +792,7 @@ adb logcat -s VoiceFlowSpike:I
 
 - `INTERNET` existe **solo** para la corrección IA opcional. Solo se envía el texto reconocido,
   nunca audio, nombres de app ni ubicación.
-- El audio vive en memoria (máximo 20 s) y se descarta tras transcribir.
+- El audio vive en memoria (hasta 10 min de seguridad) y se descarta tras transcribir.
 - La API key se guarda cifrada con Android Keystore AES-256-GCM; no se registra.
 - En apps de banca/pagos/seguridad y en campos de contraseña no se envía texto a la IA.
 - El log incluye la transcripción y la corrección (local, en pantalla y logcat) para depurar

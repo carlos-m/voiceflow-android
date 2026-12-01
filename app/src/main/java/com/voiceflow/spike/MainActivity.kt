@@ -266,7 +266,7 @@ private fun VoiceFlowScreen(tick: Int) {
                 title = "Micrófono",
                 value = if (micGranted) "CONCEDIDO" else "PENDIENTE",
                 ok = micGranted,
-                detail = "AudioRecord 16 kHz mono PCM16 · máx. 20 s · sin guardar audio",
+                detail = "AudioRecord 16 kHz mono PCM16 · parada manual · sin guardar audio",
             )
             StatusCard(
                 title = "Notificaciones",

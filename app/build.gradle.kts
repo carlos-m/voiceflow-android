@@ -21,8 +21,8 @@ android {
         applicationId = "com.voiceflow.spike"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-spike"
+        versionCode = 2
+        versionName = "0.1.1-spike"
 
         ndk {
             // Equipos de prueba: moviles ARM. El AAR tambien trae x86/x86_64 si hiciera falta un emulador.
@@ -95,6 +95,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+
+    testImplementation("junit:junit:4.13.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

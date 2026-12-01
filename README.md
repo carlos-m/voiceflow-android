@@ -1,15 +1,15 @@
 # VoiceFlow Android Spike
 
-[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.0-public.apk)
+[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.1-public.apk)
 
 - APK firmado, ~151 MB, Android 8.0+ (API 26+), arm64-v8a/armeabi-v7a.
 - Incluye Whisper y funciona sin conexión. La IA es opcional y solo necesita red si la activas.
 - El APK público usa el **vocabulario de ejemplo**, no un vocabulario privado.
 - Necesita activar el servicio de Accesibilidad y conceder micrófono/notificaciones.
-- SHA-256 del APK: `12c0dfaf482a99fde32f7c428d03abdb00ffa87ea11d8b783ce97a4ba681f1f3`
+- SHA-256 del APK: `6aab0b3a492b2724e916f8c1d5d9e9929fae0a794f06f4b0b94c9e3ea917bf17`
 
 > El enlace apunta a la release de este repositorio. El APK se publica como
-> `VoiceFlow-Android-0.1.0-public.apk` (ver `PUBLISHING.md`).
+> `VoiceFlow-Android-0.1.1-public.apk` (ver `PUBLISHING.md`).
 
 ¿Windows? [Descargar VoiceFlow Windows](https://github.com/carlos-m/voiceflow-windows/releases/latest)
 
@@ -18,7 +18,7 @@ Spike de 2 semanas para validar VoiceFlow en Android **sin teclado/IME**:
 - Burbuja flotante creada por un `AccessibilityService` con `TYPE_ACCESSIBILITY_OVERLAY` (sin `SYSTEM_ALERT_WINDOW`).
 - **Indicador de borde minimalista**: línea fina al 50 % de transparencia; al tocarla se expande a una pastilla con micro. Se arrastra, se ancla al borde izquierdo/derecho, el chevron apunta al borde y **no se cierra al terminar**. Se oculta si no hay un campo de texto enfocado y, al volver, recupera el estado que dejó el usuario (abierto o cerrado). **Sin mensajes de estado**: solo micro + onda al grabar y un badge “AI” al enviar a la IA.
 - Toque = grabar/parar; onda mientras graba, pulso mientras transcribe y badge AI mientras la IA trabaja.
-- `AudioRecord` 16 kHz mono PCM16, máximo 20 s o silencio, sin guardar audio.
+- `AudioRecord` 16 kHz mono PCM16; graba hasta que pulses stop (límite de seguridad de 10 min), sin guardar audio.
 - ASR local con **sherpa-onnx v2.0.3 (AAR oficial) + Whisper base int8 multilingual + Silero VAD**.
 - **Corrección IA opcional solo texto** con OpenCode Go, xAI Grok, OpenAI o Anthropic Claude y el
   perfil Clarity de Windows. Guía de configuración: [`docs/PROVEEDORES_IA.md`](docs/PROVEEDORES_IA.md).

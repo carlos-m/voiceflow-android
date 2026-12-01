@@ -8,7 +8,6 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
@@ -16,9 +15,10 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * AudioRecord 16 kHz mono PCM16. Maximo 20 s. No escribe audio en disco.
- * El fin de voz se detecta con Silero VAD (si el modelo carga) y, como red de seguridad,
- * con energia RMS. Si el VAD falla, el spike sigue funcionando solo con energia.
+ * AudioRecord 16 kHz mono PCM16. Graba hasta que el usuario pulsa stop.
+ * Silero VAD se usa solo para saber si hubo voz, no para cortar la grabacion.
+ * Limite de seguridad: 10 min para evitar agotar memoria; no es un auto-stop normal.
+ * No escribe audio en disco.
  */
 class VoiceRecorder(private val context: Context) {
 
@@ -114,14 +114,12 @@ class VoiceRecorder(private val context: Context) {
     }
 
     private fun capture(record: AudioRecord, listener: Listener) {
-        val total = ShortArray(MAX_SAMPLES)
+        var total = ShortArray(SAMPLE_RATE * INITIAL_SECONDS)
         val frame = ShortArray(FRAME_SAMPLES)
         var count = 0
         var hadSpeech = false
         var reason = "usuario"
         var error: String? = null
-        val startedAt = SystemClock.elapsedRealtime()
-        var lastVoiceAt = startedAt
         val localVad = ensureVad()
 
         try {
@@ -129,7 +127,7 @@ class VoiceRecorder(private val context: Context) {
             if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
                 throw IllegalStateException("AudioRecord no entró en RECORDING")
             }
-            while (count < MAX_SAMPLES && !stopRequested) {
+            while (!stopRequested && count < MAX_SAFETY_SAMPLES) {
                 val n = record.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING)
                 if (n < 0) {
                     error = "AudioRecord.read devolvió $n"
@@ -137,45 +135,45 @@ class VoiceRecorder(private val context: Context) {
                 }
                 if (n == 0) continue
 
-                System.arraycopy(frame, 0, total, count, n)
-                count += n
+                var toCopy = n
+                if (count + toCopy > MAX_SAFETY_SAMPLES) {
+                    toCopy = MAX_SAFETY_SAMPLES - count
+                }
+                if (toCopy <= 0) break
+
+                if (count + toCopy > total.size) {
+                    var newSize = total.size * 2
+                    while (newSize < count + toCopy) newSize *= 2
+                    newSize = minOf(newSize, MAX_SAFETY_SAMPLES)
+                    total = total.copyOf(newSize)
+                }
+                System.arraycopy(frame, 0, total, count, toCopy)
+                count += toCopy
 
                 var sum = 0.0
-                for (i in 0 until n) {
+                for (i in 0 until toCopy) {
                     val v = frame[i] / 32768.0
                     sum += v * v
                 }
-                val rms = sqrt(sum / n)
+                val rms = sqrt(sum / toCopy)
                 val level = (rms * 9.0).toFloat().coerceIn(0f, 1f)
                 main.post { listener.onAmplitude(level) }
 
                 var voiced = rms > ENERGY_THRESHOLD
                 if (localVad != null) {
                     try {
-                        localVad.acceptWaveform(FloatArray(n) { frame[it] / 32768f })
+                        localVad.acceptWaveform(FloatArray(toCopy) { frame[it] / 32768f })
                         voiced = voiced || localVad.isSpeechDetected()
                     } catch (t: Throwable) {
                         SpikeLog.log("VAD falló en caliente: ${t.message}")
                     }
                 }
-
-                val now = SystemClock.elapsedRealtime()
-                if (voiced) {
-                    hadSpeech = true
-                    lastVoiceAt = now
-                }
-                if (hadSpeech && now - lastVoiceAt >= SILENCE_MS) {
-                    reason = "silencio"
-                    break
-                }
-                if (!hadSpeech && now - startedAt >= NO_SPEECH_MS) {
-                    reason = "sin voz"
-                    break
-                }
+                if (voiced) hadSpeech = true
             }
 
-            if (count >= MAX_SAMPLES) {
-                reason = "maximo 20 s"
+            if (count >= MAX_SAFETY_SAMPLES) {
+                reason = "límite de seguridad"
+                SpikeLog.log("Grabación detenida por límite de seguridad de ${MAX_SAFETY_SECONDS / 60} min")
             } else if (stopRequested) {
                 reason = "usuario"
             }
@@ -212,7 +210,7 @@ class VoiceRecorder(private val context: Context) {
                     minSilenceDuration = 0.8f,
                     minSpeechDuration = 0.25f,
                     windowSize = FRAME_SAMPLES,
-                    maxSpeechDuration = 20f,
+                    maxSpeechDuration = MAX_SAFETY_SECONDS.toFloat(),
                 ),
                 sampleRate = SAMPLE_RATE,
                 numThreads = 1,
@@ -232,10 +230,9 @@ class VoiceRecorder(private val context: Context) {
     companion object {
         const val SAMPLE_RATE = 16_000
         private const val FRAME_SAMPLES = 512
-        private const val MAX_SECONDS = 20
-        private const val MAX_SAMPLES = SAMPLE_RATE * MAX_SECONDS
-        private const val SILENCE_MS = 1_200L
-        private const val NO_SPEECH_MS = 8_000L
+        private const val INITIAL_SECONDS = 30
+        private const val MAX_SAFETY_SECONDS = 600
+        private const val MAX_SAFETY_SAMPLES = SAMPLE_RATE * MAX_SAFETY_SECONDS
         private const val ENERGY_THRESHOLD = 0.012
     }
 }

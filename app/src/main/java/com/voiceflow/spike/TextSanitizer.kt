@@ -10,7 +10,7 @@ package com.voiceflow.spike
 object TextSanitizer {
 
     private val tagRegex = Regex(
-        "</?(?:transcript|selection|instruction|corrected|edited|output|result|text|response|answer|prompt|source|original)>",
+        "</?(?:transcript|transcription|selection|instruction|corrected|corrected_text|edited|edited_text|output|output_text|result|resultado|text|response|respuesta|answer|prompt|source|original|message|correction|translation|rewrite|final|final_text|transcribed_text)>",
         RegexOption.IGNORE_CASE,
     )
 

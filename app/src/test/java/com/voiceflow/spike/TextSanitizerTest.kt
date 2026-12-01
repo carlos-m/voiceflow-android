@@ -97,4 +97,22 @@ class TextSanitizerTest {
         )
         assertEquals("hola mundo", clean)
     }
+
+    @Test
+    fun removesMessageWrapperTag() {
+        val clean = TextSanitizer.clean(
+            "<message>hola mundo</message>Hola, mundo.",
+            "hola mundo",
+        )
+        assertEquals("Hola, mundo.", clean)
+    }
+
+    @Test
+    fun keepsCorrectedTextFromWrapperTag() {
+        val clean = TextSanitizer.clean(
+            "<corrected_text>Hola, mundo.</corrected_text>",
+            "hola mundo",
+        )
+        assertEquals("Hola, mundo.", clean)
+    }
 }

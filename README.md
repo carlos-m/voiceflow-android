@@ -6,7 +6,7 @@
 - Incluye Whisper y funciona sin conexión. La IA es opcional y solo necesita red si la activas.
 - El APK público usa el **vocabulario de ejemplo**, no un vocabulario privado.
 - Necesita activar el servicio de Accesibilidad y conceder micrófono/notificaciones.
-- SHA-256 del APK: `6aab0b3a492b2724e916f8c1d5d9e9929fae0a794f06f4b0b94c9e3ea917bf17`
+- SHA-256 del APK: `430a7ea1c67c5dff9732b0866644ce2fd9d4dca3c867f160c398deefacfa50b3`
 
 > El enlace apunta a la release de este repositorio. El APK se publica como
 > `VoiceFlow-Android-0.1.1-public.apk` (ver `PUBLISHING.md`).

@@ -1,6 +1,6 @@
 # VoiceFlow Android Spike
 
-[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.1-public.apk)
+[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.1-public.apk?v=2)
 
 - APK firmado, ~151 MB, Android 8.0+ (API 26+), arm64-v8a/armeabi-v7a.
 - Incluye Whisper y funciona sin conexión. La IA es opcional y solo necesita red si la activas.

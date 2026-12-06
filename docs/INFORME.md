@@ -255,7 +255,7 @@ Prueba de regresión (2026-12-06) con `glm-5.3-flash` y el vocabulario privado d
 La causa era triple: el recordatorio final duplicado en el mensaje de usuario (no presente en
 Windows), el vocabulario completo de 200 términos, que hacía que el modelo se centrara en la
 lista y dejara de aplicar la autocorrección, y la falta de un ejemplo para `no, mejor` sin
-puntuación. Evidencia: `reports/device/logcat-ai-consistency.txt`.
+puntuación. Evidencia: ejecución en el dispositivo Android 14 (logcat local; `reports/` no se publica).
 
 Resultados en el dispositivo Android 14:
 

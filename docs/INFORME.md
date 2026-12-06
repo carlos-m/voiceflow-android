@@ -149,6 +149,7 @@ El servicio y la Activity comparten proceso, por lo que la Activity puede lanzar
 - `OfflineRecognizer` con `FeatureConfig(16000, 80)`, `greedy_search`, `numThreads=2`, `provider=cpu`.
 - Los modelos están en `assets` y se leen con `AssetManager`: no se copian a almacenamiento.
 - Whisper trabaja en ventanas de 30 s. `AsrChunker` corta el audio en bloques de 25 s con 1 s de solape, busca un silencio cerca del corte y une las transcripciones eliminando palabras repetidas. Así una grabación de varios minutos no pierde el final.
+  - Verificado en el dispositivo: grabación de **35,968 s** → chunks de 24,984 s y 11,983 s; texto unido de 58 chars, IA 60 chars, inserción correcta.
 - Idioma por defecto `es`; se puede cambiar a `en` desde la app. Cambiar de idioma recarga
   el reconocedor. **Importante:** sherpa-onnx no acepta `auto`; el decoder aborta con
   “Invalid language: auto”. Se detectó en emulador y se eliminó esa opción.
@@ -438,7 +439,8 @@ Probar en:
 - Flags: `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL | FLAG_LAYOUT_IN_SCREEN`.
 - **Colapsado**: 28×76 dp; línea visible de 5 dp en el borde, alpha 128 (50 % transparente).
 - **Expandido**: 64×40 dp; pastilla oscura con **fondo al 50 %** (alpha 128) ajustada a **micro + chevron**; el chevron apunta
-  hacia el borde de la pantalla (izquierda/derecha).
+  hacia el borde de la pantalla (izquierda/derecha). Verificado visualmente: el contenido de la app se ve a través
+  de la pastilla (captura local `reports/device/35-pill-50-transparent.png`).
 - Tap en la línea → expandir; tap en el micro → grabar/parar; chevron → colapsar.
 - **Sin mensajes de estado** en el flujo normal. Iconos máximos: **dos**.
   - Reposo: micro + chevron para ocultar.
@@ -845,8 +847,9 @@ Evidencia guardada:
   `22-result-no-check.png`, `23-min-idle-mic.png`, `24-min-wave.png`, `25-min-ai.png`,
   `26-min-idle-after.png`, `27-final-chevron.png`, `28-final-expanded.png`,
   `29-final-expanded.png`, `30-final-collapsed.png`, `31-mic-centered.png`,
-  `32-selection-cue.png`, `33-selection-result.png`, `logcat-focus-persist.txt`,
-  `logcat-selection-edit.txt`.
+  `32-selection-cue.png`, `33-selection-result.png`, `35-pill-50-transparent.png`,
+  `logcat-focus-persist.txt`, `logcat-selection-edit.txt`,
+  `logcat-long-audio-chunking.txt`.
 
 Dispositivo real: Android 14 / API 34, SoC de gama media, 8 GB, arm64-v8a. Se instaló por
 **depuración inalámbrica** (`adb pair` + `adb connect`) tras activar “Instalar vía USB” en MIUI;

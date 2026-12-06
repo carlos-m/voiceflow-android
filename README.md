@@ -1,15 +1,15 @@
 # VoiceFlow Android Spike
 
-[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.3-public.apk)
+[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.4-public.apk)
 
 - APK firmado, ~151 MB, Android 8.0+ (API 26+), arm64-v8a/armeabi-v7a.
 - Incluye Whisper y funciona sin conexión. La IA es opcional y solo necesita red si la activas.
 - El APK público usa el **vocabulario de ejemplo**, no un vocabulario privado.
 - Necesita activar el servicio de Accesibilidad y conceder micrófono/notificaciones.
-- SHA-256 del APK: `04a2848bf1a43e95195a58544e520fad30241e7495cd3f42fb235fc1418f93e9`
+- SHA-256 del APK: `36991084a117c4c2f9f5f4c1307d587bfd79b32a0c0fa249ca2292031e0eb4d7`
 
 > El enlace apunta a la release de este repositorio. El APK se publica como
-> `VoiceFlow-Android-0.1.1-public.apk` (ver `PUBLISHING.md`).
+> `VoiceFlow-Android-0.1.4-public.apk` (ver `PUBLISHING.md`).
 
 ¿Windows? [Descargar VoiceFlow Windows](https://github.com/carlos-m/voiceflow-windows/releases/latest)
 

@@ -239,20 +239,23 @@ Se replicó la inferencia de Windows:
   con OpenAI. Guía: `docs/PROVEEDORES_IA.md`.
 - **Consistencia**: mismo prompt Clarity que Windows y mismo mensaje de usuario (sin recordatorios
   extra), solo términos relevantes de vocabulario, `temperature=0` y regla explícita para preguntas
-  de autocorrección (`¿No, mejor...?`). La versión del prompt se registra en logcat sin enviar el texto.
+  de autocorrección (`¿No, mejor...?`) y para el patrón plano `no, mejor <alternativa>` sin
+  puntuación. La versión del prompt se registra en logcat sin enviar el texto.
 
 Prueba de regresión (2026-12-06) con `glm-5.3-flash` y el vocabulario privado de 200 términos:
 
 | Entrada ASR | Salida IA |
 |---|---|
+| `hoy nos juntamos el jueves no mejor el viernes` | `Hoy nos juntamos el viernes.` (fallo detectado en uso real) |
 | `¿Oye, ¿qué tal si nos juntamos los jueves? ¿No, mejor el viernes?` | `¿Oye, qué tal si nos juntamos el viernes?` |
 | `¿Oye que tal si nos juntamos el jueves? Ah no, no, mejor el viernes.` | `¿Oye, qué tal si nos juntamos el viernes?` |
 | `¿Oye que tal si nos juntamos el martes? No mejor el viernes` | `¿Oye, qué tal si nos juntamos el viernes?` |
 | `Ayer hable con BioCatch sobre el QBR y el commit` | `Ayer hablé con BioCatch sobre el QBR y el commit.` (3/200 términos relevantes) |
 
-La causa era doble: el recordatorio final duplicado en el mensaje de usuario (no presente en
-Windows) y el vocabulario completo de 200 términos, que hacía que el modelo se centrara en la
-lista y dejara de aplicar la autocorrección. Evidencia: `reports/device/logcat-ai-consistency.txt`.
+La causa era triple: el recordatorio final duplicado en el mensaje de usuario (no presente en
+Windows), el vocabulario completo de 200 términos, que hacía que el modelo se centrara en la
+lista y dejara de aplicar la autocorrección, y la falta de un ejemplo para `no, mejor` sin
+puntuación. Evidencia: `reports/device/logcat-ai-consistency.txt`.
 
 Resultados en el dispositivo Android 14:
 

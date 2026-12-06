@@ -98,7 +98,10 @@ más capaz porque la latencia importa menos. Puedes cambiar de modelo sin cambia
 - La app pide `temperature: 0` para reducir variaciones. Si un modelo de razonamiento rechaza ese
   parámetro, reintenta automáticamente sin temperatura.
 - El mensaje de usuario termina con un contrato explícito: devolver **solo** el texto, sin
-  preámbulo, notas, Markdown, comillas ni una segunda versión.
+  preámbulo, notas, Markdown, comillas ni una segunda versión. (Ese recordatorio va en el
+  system prompt; añadirlo otra vez al mensaje de usuario hacía que `glm-5.3-flash` dejara de
+  aplicar autocorrecciones.)
+- Solo se envían los términos del vocabulario que aparecen o suenan en el texto (máx. 30).
 - Aun así, los modelos son probabilísticos: la misma entrada puede variar ligeramente entre
   proveedores, modelos o versiones. Para máxima estabilidad usa el mismo proveedor y modelo, y
   prefiere modelos de corrección rápidos frente a modelos de razonamiento profundo.

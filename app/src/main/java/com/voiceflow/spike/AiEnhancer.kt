@@ -255,14 +255,14 @@ class AiEnhancer(private val context: Context) {
             SpikeLog.log("IA: el modelo rechazó temperature=0; reintentando sin temperatura")
             val second = postOpenAiCompatible(
                 key, endpoint, model, systemPrompt, userMessage, maxTokens,
-                logLabel, inputChars, sanitizeSelection, started, field, includeTemperature = false,
+                logLabel, inputChars, sanitizeSelection, started, field, includeTemperature = true,
             )
             if (shouldRetryTokenField(second)) {
                 SpikeLog.log("IA: el modelo rechazó $field; reintentando con ${alternateTokenField(field)}")
                 return postOpenAiCompatible(
                     key, endpoint, model, systemPrompt, userMessage, maxTokens,
                     logLabel, inputChars, sanitizeSelection, started,
-                    alternateTokenField(field), includeTemperature = false,
+                    alternateTokenField(field), includeTemperature = true,
                 )
             }
             return second
@@ -278,7 +278,7 @@ class AiEnhancer(private val context: Context) {
                 return postOpenAiCompatible(
                     key, endpoint, model, systemPrompt, userMessage, maxTokens,
                     logLabel, inputChars, sanitizeSelection, started,
-                    alternateTokenField(field), includeTemperature = false,
+                    alternateTokenField(field), includeTemperature = true,
                 )
             }
             return second
@@ -368,7 +368,7 @@ class AiEnhancer(private val context: Context) {
     ): Result {
         val first = postAnthropic(
             key, endpoint, model, systemPrompt, userMessage, maxTokens,
-            logLabel, inputChars, sanitizeSelection, started, includeTemperature = true,
+            logLabel, inputChars, sanitizeSelection, started, includeTemperature = false,
         )
         if (shouldRetryWithoutTemperature(first)) {
             SpikeLog.log("IA: el modelo rechazó temperature=0; reintentando sin temperatura")
@@ -545,7 +545,7 @@ class AiEnhancer(private val context: Context) {
             builder.appendLine(hint)
             builder.appendLine()
         }
-        val terms = vocabulary()
+        val terms = vocabularyFor(rawText)
         if (terms.isNotEmpty()) {
             builder.appendLine(
                 "Preferred spelling for names and terms: when a word clearly refers to one of these, " +
@@ -557,12 +557,7 @@ class AiEnhancer(private val context: Context) {
         builder.appendLine()
         builder.appendLine("<transcript>")
         builder.appendLine(rawText)
-        builder.appendLine("</transcript>")
-        builder.appendLine()
-        builder.appendLine(
-            "Return only the corrected text. Do not add a preamble, notes, explanations, Markdown, " +
-                "quotation marks or a second version.",
-        )
+        builder.append("</transcript>")
         return builder.toString()
     }
 
@@ -570,7 +565,7 @@ class AiEnhancer(private val context: Context) {
         val builder = StringBuilder(selection.length + instruction.length + 900)
         builder.appendLine(selectionLanguageHint())
         builder.appendLine()
-        val terms = vocabulary()
+        val terms = vocabularyFor(selection)
         if (terms.isNotEmpty()) {
             builder.appendLine(
                 "Preferred spelling for names and terms: when a word clearly refers to one of these, " +
@@ -586,12 +581,7 @@ class AiEnhancer(private val context: Context) {
         builder.appendLine()
         builder.appendLine("<selection>")
         builder.appendLine(selection)
-        builder.appendLine("</selection>")
-        builder.appendLine()
-        builder.appendLine(
-            "Return only the edited text. Do not add a preamble, notes, explanations, Markdown, " +
-                "quotation marks or a second version.",
-        )
+        builder.append("</selection>")
         return builder.toString()
     }
 
@@ -641,6 +631,14 @@ class AiEnhancer(private val context: Context) {
             vocabularyCache = loaded
             loaded
         }
+    }
+
+    private fun vocabularyFor(text: String): List<String> {
+        val all = vocabulary()
+        if (all.isEmpty()) return emptyList()
+        val relevant = VocabularyFilter.relevant(text, all)
+        SpikeLog.log("IA vocabulario: ${relevant.size}/${all.size} términos relevantes")
+        return relevant
     }
 
     private fun chatUrl(endpoint: String): String {
@@ -740,7 +738,7 @@ class AiEnhancer(private val context: Context) {
         private const val ANTHROPIC_VERSION = "2023-06-01"
 
         /** Identificador interno del contrato de prompt; se registra sin enviar el texto. */
-        private const val PROMPT_VERSION = "clarity-2026-12-01"
+        private const val PROMPT_VERSION = "clarity-2026-12-06b"
 
         private const val MAX_SELECTION_CHARS = 7_000
 
@@ -814,7 +812,7 @@ RULES:
 2. Fix spelling, accents, grammar, punctuation and capitalization.
 3. Fix clear recognition errors: homophones and wrong verb forms or agreement, words the recognizer split or joined, misheard names of companies, brands, products and places when the context identifies them, a missing short connector whose absence makes the sentence ungrammatical, and a spurious word that has no place in the sentence.
 4. Remove hesitation sounds ("eh", "mmm"), stutters and accidental word repetitions. A false start is not content: drop the abandoned attempt and the filler that introduced it, and leave no ellipsis, dash or other mark where it was. Keep natural discourse connectors ("pues", "bueno", "o sea", "es que") and the speaker's opening words: they carry tone, and removing them makes the text sound more formal than the speaker. Remove a connector only when it is repeated, introduces a false start, or makes the sentence ungrammatical.
-5. Self-corrections: when the speaker corrects themselves with "no", "no, mejor dicho", "perdón", "quiero decir" or "en realidad" (English: "no", "I mean", "sorry", "actually"), keep only the final version and delete the abandoned words, even in the middle of a sentence. Example: "Voy a ir el lunes, no, mejor dicho, el martes" -> "Voy a ir el martes". The marker can also follow a filler ("bueno, no", "es que no") or a restart of the same sentence, which is the clearest sign that the first attempt was abandoned: "Esta semana hemos, bueno, no, las últimas semanas hemos tenido conversaciones" -> "Las últimas semanas hemos tenido conversaciones". These markers introduce a correction only when a replacement follows; otherwise keep them (a real negation such as "No quiero ir el lunes", or an apology such as "Perdón, llego tarde"). Keep natural connectors ("o sea", "pues", "bueno") and never change verb tense or mood.
+5. Self-corrections: when the speaker corrects themselves with "no", "no, mejor dicho", "perdón", "quiero decir" or "en realidad" (English: "no", "I mean", "sorry", "actually"), keep only the final version and delete the abandoned words, even in the middle of a sentence. Example: "Voy a ir el lunes, no, mejor dicho, el martes" -> "Voy a ir el martes". The marker can also follow a filler ("bueno, no", "es que no") or a restart of the same sentence, which is the clearest sign that the first attempt was abandoned: "Esta semana hemos, bueno, no, las últimas semanas hemos tenido conversaciones" -> "Las últimas semanas hemos tenido conversaciones". These markers introduce a correction only when a replacement follows; otherwise keep them (a real negation such as "No quiero ir el lunes", or an apology such as "Perdón, llego tarde"). Keep natural connectors ("o sea", "pues", "bueno") and never change verb tense or mood. A tag question after a proposal is also a self-correction: "¿Qué tal si nos juntamos los jueves? ¿No, mejor el viernes?" -> "¿Qué tal si nos juntamos el viernes?".
 6. Remove repeated ideas: when the same thing is stated twice, keep the clearest and most complete version and drop the other.
 7. Fix interference from speech: dequeísmo ("ver de hacer" -> "hacer"), redundant pronouns, dangling fragments or rhetorical self-questions that add no information, and missing accents ("si" -> "sí", "super" -> "súper"). Integrate a dangling fragment into the sentence it belongs to, or delete it. If a sentence is started twice, keep the version that finishes the idea.
 8. Make the text unambiguous when the intended meaning is clear: resolve a vague pronoun by repeating the noun, and reorder or split clauses only as much as needed to be understood.

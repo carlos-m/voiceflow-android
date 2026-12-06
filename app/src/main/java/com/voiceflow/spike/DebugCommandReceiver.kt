@@ -28,6 +28,7 @@ class DebugCommandReceiver : BroadcastReceiver() {
             "dictate" -> service.runSimulatedDictation()
             "benchmark" -> service.runBenchmark()
             "ai_test" -> service.runAiTest()
+            "ai_text" -> service.runAiTextTest(intent.getStringExtra("text") ?: "")
             "ai_on" -> {
                 Prefs.setAiEnabled(context, true)
                 SpikeLog.log("DEBUG IA activada")

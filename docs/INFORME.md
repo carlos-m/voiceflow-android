@@ -224,7 +224,9 @@ Se replicó la inferencia de Windows:
 - **Perfil**: Clarity (prompt copiado literalmente de Windows).
 - **Idioma**: es-ES o en-US según el ASR; sin traducción.
 - **Vocabulario**: lista de ejemplo en `assets/vocabulary.txt`; se puede sustituir por un
-  vocabulario privado en `assets/vocabulary.local.txt` (ignorado por Git).
+  vocabulario privado en `assets/vocabulary.local.txt` (ignorado por Git). A la IA solo se le
+  envían los términos relevantes para ese texto (máx. 30 términos / 400 chars); mandar los 200
+  degradaba la autocorrección de `glm-5.3-flash`.
 - **Petición**: `POST /openai/v1/chat/completions`, `stream=false`, `max_tokens=1024`,
   `reasoning_effort=none`, timeout 20 s, `x-opencode-session` estable y
   `User-Agent: voiceflow-android/0.1`.

@@ -619,6 +619,44 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Prueba la corrección Clarity con un texto arbitrario (solo debug). */
+    fun runAiTextTest(text: String) {
+        if (busy) {
+            overlay.showStatus("Ocupado; espera")
+            return
+        }
+        if (!Prefs.aiEnabled(this) || !SecureStore.hasKey(this)) {
+            overlay.showStatus("Activa la IA y guarda una clave")
+            return
+        }
+        val clean = text.trim()
+        if (clean.isEmpty()) {
+            overlay.showStatus("Texto vacío")
+            return
+        }
+        busy = true
+        overlay.setState(BubbleView.State.TRANSCRIBING)
+        overlay.showStatus("Probando corrección…", 20_000)
+        worker.execute {
+            val result = ai.enhance(clean, Prefs.language(this))
+            SpikeLog.log(
+                "AI TEXT TEST ok=${result.ok} ms=${result.ms} in=${clean.length} " +
+                    "out=${result.text.length} error=${result.error ?: "-"}",
+            )
+            if (result.ok) SpikeLog.log("AI TEXT OUT: \"${result.text}\"")
+            main.post {
+                busy = false
+                overlay.setState(if (result.ok) BubbleView.State.IDLE else BubbleView.State.ERROR)
+                overlay.showStatus(
+                    if (result.ok) "Corrección de prueba lista (mira el log)" else "IA: ${result.error ?: "fallo"}",
+                    6_000,
+                )
+                overlay.refreshLog()
+                updateOverlayVisibility()
+            }
+        }
+    }
+
     /** Selecciona texto de prueba en el campo enfocado (solo debug). */
     fun selectTestText(find: String) {
         val ok = SelectionEditor(this).select(find)

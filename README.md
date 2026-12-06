@@ -1,12 +1,12 @@
 # VoiceFlow Android Spike
 
-[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.2-public.apk)
+[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.3-public.apk)
 
 - APK firmado, ~151 MB, Android 8.0+ (API 26+), arm64-v8a/armeabi-v7a.
 - Incluye Whisper y funciona sin conexión. La IA es opcional y solo necesita red si la activas.
 - El APK público usa el **vocabulario de ejemplo**, no un vocabulario privado.
 - Necesita activar el servicio de Accesibilidad y conceder micrófono/notificaciones.
-- SHA-256 del APK: `d1a736ff83eeb08cd02d86fcf3e4d31ca79076b5f787a4fba73425a250130789`
+- SHA-256 del APK: `04a2848bf1a43e95195a58544e520fad30241e7495cd3f42fb235fc1418f93e9`
 
 > El enlace apunta a la release de este repositorio. El APK se publica como
 > `VoiceFlow-Android-0.1.1-public.apk` (ver `PUBLISHING.md`).
@@ -215,6 +215,8 @@ Guía paso a paso y criterios de aceptación: `docs/GUIA_PRUEBAS_REALES.md`.
 - **Vocabulario**: `assets/vocabulary.txt` es una lista de ejemplo. Para usar tu propio
   vocabulario sin publicarlo, crea `assets/vocabulary.local.txt`; la app lo prefiere y Git lo ignora.
   Si vas a compartir un APK, elimínalo antes de compilar: los assets se empaquetan en el APK.
+  La IA recibe solo los términos relevantes para el texto (máx. 30): enviar la lista completa
+  hacía que el modelo dejara de aplicar autocorrecciones.
 - **Edición de selección**: selecciona texto en un campo editable y toca el micro. El micro se
   tiñe de violeta cuando hay una selección. La app incluye un botón de prueba
   «Probar edición de selección: traducir al inglés» sobre el campo de prueba.

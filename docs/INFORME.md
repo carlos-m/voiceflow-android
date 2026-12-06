@@ -237,9 +237,22 @@ Se replicó la inferencia de Windows:
 - **Proveedores**: OpenCode Go, xAI Grok, OpenAI y Anthropic Claude. Claude usa la Messages API
   nativa (`x-api-key`, `anthropic-version`, `content[]`); el resto usa Chat Completions compatible
   con OpenAI. Guía: `docs/PROVEEDORES_IA.md`.
-- **Consistencia**: mismo prompt Clarity que Windows, la selección conserva su propio idioma (no el del ASR),
-  `temperature=0` con reintento sin temperatura si el modelo la rechaza, y contrato final de
-  “devuelve solo el texto”. La versión del prompt se registra en logcat sin enviar el texto.
+- **Consistencia**: mismo prompt Clarity que Windows y mismo mensaje de usuario (sin recordatorios
+  extra), solo términos relevantes de vocabulario, `temperature=0` y regla explícita para preguntas
+  de autocorrección (`¿No, mejor...?`). La versión del prompt se registra en logcat sin enviar el texto.
+
+Prueba de regresión (2026-12-06) con `glm-5.3-flash` y el vocabulario privado de 200 términos:
+
+| Entrada ASR | Salida IA |
+|---|---|
+| `¿Oye, ¿qué tal si nos juntamos los jueves? ¿No, mejor el viernes?` | `¿Oye, qué tal si nos juntamos el viernes?` |
+| `¿Oye que tal si nos juntamos el jueves? Ah no, no, mejor el viernes.` | `¿Oye, qué tal si nos juntamos el viernes?` |
+| `¿Oye que tal si nos juntamos el martes? No mejor el viernes` | `¿Oye, qué tal si nos juntamos el viernes?` |
+| `Ayer hable con BioCatch sobre el QBR y el commit` | `Ayer hablé con BioCatch sobre el QBR y el commit.` (3/200 términos relevantes) |
+
+La causa era doble: el recordatorio final duplicado en el mensaje de usuario (no presente en
+Windows) y el vocabulario completo de 200 términos, que hacía que el modelo se centrara en la
+lista y dejara de aplicar la autocorrección. Evidencia: `reports/device/logcat-ai-consistency.txt`.
 
 Resultados en el dispositivo Android 14:
 
@@ -851,7 +864,7 @@ Evidencia guardada:
   `29-final-expanded.png`, `30-final-collapsed.png`, `31-mic-centered.png`,
   `32-selection-cue.png`, `33-selection-result.png`, `35-pill-50-transparent.png`,
   `logcat-focus-persist.txt`, `logcat-selection-edit.txt`,
-  `logcat-long-audio-chunking.txt`.
+  `logcat-long-audio-chunking.txt`, `logcat-ai-consistency.txt`.
 
 Dispositivo real: Android 14 / API 34, SoC de gama media, 8 GB, arm64-v8a. Se instaló por
 **depuración inalámbrica** (`adb pair` + `adb connect`) tras activar “Instalar vía USB” en MIUI;

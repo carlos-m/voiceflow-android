@@ -67,12 +67,12 @@ BENCH dur=20s ...
 - [ ] Anotar latencia, RSS y PSS.
 - [ ] Repetir 3 veces y usar la mediana.
 
-## 3. Dictado real 5/10/20 s
+## 3. Dictado real 5/10/20/45 s
 
 Para cada duración:
 
 1. Abre Notas (o el campo de prueba de la app) y enfoca el campo.
-2. Toca la burbuja, habla 5/10/20 s, toca otra vez para parar.
+2. Toca la burbuja, habla 5/10/20/45 s y toca otra vez para parar. **La grabación no se detiene sola.**
 3. Espera la transcripción y comprueba el texto insertado.
 4. Anota la línea `METRIC`:
 
@@ -83,6 +83,7 @@ METRIC dur=...ms asr=...ms insert=...ms total=...ms rss=...MB pss=...MB model=15
 - [ ] 5 s: texto correcto y latencia.
 - [ ] 10 s: texto correcto y latencia.
 - [ ] 20 s: texto correcto y latencia; comprobar que no se corta.
+- [ ] 45 s: debe aparecer `ASR chunk 1/2` y `ASR chunk 2/2`; el texto final debe incluir el final de la frase, sin duplicar el corte.
 - [ ] Silencio: no debe transcribir ni insertar basura; debe avisar “No se detectó voz”.
 
 ## 4. Apps objetivo

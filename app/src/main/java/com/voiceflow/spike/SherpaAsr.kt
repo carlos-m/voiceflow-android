@@ -88,15 +88,34 @@ class SherpaAsr(private val context: Context) {
                 return Outcome(false, "", 0, loadMs, DeviceInfo.rssMb(), "No se pudo cargar el modelo ASR")
             }
             val rec = recognizer ?: return Outcome(false, "", 0, loadMs, DeviceInfo.rssMb(), "Reconocedor nulo")
+            if (samples.isEmpty()) {
+                return Outcome(false, "", 0, loadMs, DeviceInfo.rssMb(), "Audio vacío")
+            }
             val started = SystemClock.elapsedRealtime()
-            val floats = FloatArray(samples.size) { samples[it] / 32768f }
-            var stream: com.k2fsa.sherpa.onnx.OfflineStream? = null
             return try {
-                stream = rec.createStream()
-                stream.acceptWaveform(floats, VoiceRecorder.SAMPLE_RATE)
-                rec.decode(stream)
-                val result = rec.getResult(stream)
-                val text = result.text.trim()
+                // Whisper trabaja en ventanas de 30 s. Las grabaciones manuales pueden ser
+                // mucho mas largas, asi que se trocean en bloques de 25 s con solape.
+                val chunks = AsrChunker.buildChunks(samples, VoiceRecorder.SAMPLE_RATE)
+                val parts = ArrayList<String>(chunks.size)
+                for ((index, chunk) in chunks.withIndex()) {
+                    val slice = samples.copyOfRange(chunk.start, chunk.end)
+                    val floats = FloatArray(slice.size) { slice[it] / 32768f }
+                    var stream: com.k2fsa.sherpa.onnx.OfflineStream? = null
+                    try {
+                        stream = rec.createStream()
+                        stream.acceptWaveform(floats, VoiceRecorder.SAMPLE_RATE)
+                        rec.decode(stream)
+                        val text = rec.getResult(stream).text.trim()
+                        if (text.isNotEmpty()) parts.add(text)
+                        SpikeLog.log(
+                            "ASR chunk ${index + 1}/${chunks.size}: " +
+                                "${slice.size * 1000L / VoiceRecorder.SAMPLE_RATE} ms -> ${text.length} chars",
+                        )
+                    } finally {
+                        runCatching { stream?.release() }
+                    }
+                }
+                val text = AsrChunker.mergeParts(parts)
                 Outcome(
                     ok = true,
                     text = text,
@@ -114,8 +133,6 @@ class SherpaAsr(private val context: Context) {
                     rssMb = DeviceInfo.rssMb(),
                     error = "${t.javaClass.simpleName}: ${t.message}",
                 )
-            } finally {
-                runCatching { stream?.release() }
             }
         }
     }

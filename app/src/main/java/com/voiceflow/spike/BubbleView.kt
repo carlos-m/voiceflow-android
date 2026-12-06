@@ -267,11 +267,11 @@ class BubbleView @JvmOverloads constructor(
     }
 
     private fun backgroundColor(): Int = when (state) {
-        State.RECORDING -> 0xE67F1D1D.toInt()
-        State.TRANSCRIBING, State.AI -> 0xE6784A00.toInt()
-        State.OK -> 0xE614532E.toInt()
-        State.ERROR -> 0xE67F1D1D.toInt()
-        else -> 0xE60B1220.toInt()
+        State.RECORDING -> 0x807F1D1D.toInt()
+        State.TRANSCRIBING, State.AI -> 0x80784A00.toInt()
+        State.OK -> 0x8014532E.toInt()
+        State.ERROR -> 0x807F1D1D.toInt()
+        else -> 0x800B1220.toInt()
     }
 
     private fun borderColor(): Int = when (state) {

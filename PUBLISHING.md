@@ -42,7 +42,7 @@ Move-Item app\src\main\assets\vocabulary.local.txt .private\vocabulary.local.txt
 #    Usa apksigner del build-tools 35.0.0.
 apksigner sign --ks .private\voiceflow-public.jks --ks-key-alias voiceflow `
   --ks-pass pass:<storePassword> --key-pass pass:<keyPassword> `
-  --out dist\VoiceFlow-Android-0.1.1-public.apk `
+  --out dist\VoiceFlow-Android-0.1.2-public.apk `
   app\build\outputs\apk\release\app-release.apk
 
 # 3. Comprueba que el APK solo lleva el vocabulario de ejemplo
@@ -52,13 +52,13 @@ apksigner sign --ks .private\voiceflow-public.jks --ks-key-alias voiceflow `
 Move-Item .private\vocabulary.local.txt app\src\main\assets\vocabulary.local.txt -Force
 
 # 5. Publica el asset con el nombre exacto del README
-gh release create v0.1.1 dist\VoiceFlow-Android-0.1.1-public.apk `
-  --title "VoiceFlow Android 0.1.1" `
+gh release create v0.1.2 dist\VoiceFlow-Android-0.1.2-public.apk `
+  --title "VoiceFlow Android 0.1.2" `
   --notes "APK público sin vocabulario privado. Requiere Android 8.0+."
 ```
 
 Después, sustituye `TU_USUARIO` y el nombre del repositorio en `README.md`. El enlace
-`releases/latest/download/VoiceFlow-Android-0.1.1-public.apk` funcionará cuando el asset exista.
+`releases/latest/download/VoiceFlow-Android-0.1.2-public.apk` funcionará cuando el asset exista.
 
 ## Ajustar los enlaces del README
 

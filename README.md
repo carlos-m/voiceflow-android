@@ -1,12 +1,12 @@
 # VoiceFlow Android Spike
 
-[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.1-public.apk?v=2)
+[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.2-public.apk)
 
 - APK firmado, ~151 MB, Android 8.0+ (API 26+), arm64-v8a/armeabi-v7a.
 - Incluye Whisper y funciona sin conexión. La IA es opcional y solo necesita red si la activas.
 - El APK público usa el **vocabulario de ejemplo**, no un vocabulario privado.
 - Necesita activar el servicio de Accesibilidad y conceder micrófono/notificaciones.
-- SHA-256 del APK: `430a7ea1c67c5dff9732b0866644ce2fd9d4dca3c867f160c398deefacfa50b3`
+- SHA-256 del APK: `d1a736ff83eeb08cd02d86fcf3e4d31ca79076b5f787a4fba73425a250130789`
 
 > El enlace apunta a la release de este repositorio. El APK se publica como
 > `VoiceFlow-Android-0.1.1-public.apk` (ver `PUBLISHING.md`).
@@ -16,10 +16,10 @@
 Spike de 2 semanas para validar VoiceFlow en Android **sin teclado/IME**:
 
 - Burbuja flotante creada por un `AccessibilityService` con `TYPE_ACCESSIBILITY_OVERLAY` (sin `SYSTEM_ALERT_WINDOW`).
-- **Indicador de borde minimalista**: línea fina al 50 % de transparencia; al tocarla se expande a una pastilla con micro. Se arrastra, se ancla al borde izquierdo/derecho, el chevron apunta al borde y **no se cierra al terminar**. Se oculta si no hay un campo de texto enfocado y, al volver, recupera el estado que dejó el usuario (abierto o cerrado). **Sin mensajes de estado**: solo micro + onda al grabar y un badge “AI” al enviar a la IA.
+- **Indicador de borde minimalista**: línea fina al 50 % de transparencia; al tocarla se expande a una pastilla con micro y **fondo al 50 % de transparencia**. Se arrastra, se ancla al borde izquierdo/derecho, el chevron apunta al borde y **no se cierra al terminar**. Se oculta si no hay un campo de texto enfocado y, al volver, recupera el estado que dejó el usuario (abierto o cerrado). **Sin mensajes de estado**: solo micro + onda al grabar y un badge “AI” al enviar a la IA.
 - Toque = grabar/parar; onda mientras graba, pulso mientras transcribe y badge AI mientras la IA trabaja.
 - `AudioRecord` 16 kHz mono PCM16; graba hasta que pulses stop (límite de seguridad de 10 min), sin guardar audio.
-- ASR local con **sherpa-onnx v2.0.3 (AAR oficial) + Whisper base int8 multilingual + Silero VAD**.
+- ASR local con **sherpa-onnx v2.0.3 (AAR oficial) + Whisper base int8 multilingual + Silero VAD**. El audio largo se trocea en ventanas de 25 s con solape para que Whisper no corte el final.
 - **Corrección IA opcional solo texto** con OpenCode Go, xAI Grok, OpenAI o Anthropic Claude y el
   perfil Clarity de Windows. Guía de configuración: [`docs/PROVEEDORES_IA.md`](docs/PROVEEDORES_IA.md).
 - **Edición por voz de una selección**: selecciona texto en un campo editable y toca el micro;
@@ -48,7 +48,7 @@ Spike de 2 semanas para validar VoiceFlow en Android **sin teclado/IME**:
 - Contraseña: bloqueada en **124 ms**, `passwordBlocked=true`, `copied=false`.
 - Foreground service de micrófono y Silero VAD funcionando en grabaciones reales.
 - 4 hilos de ASR resultaron **más lentos** que 2 (se mantiene `numThreads=2`).
-- **Indicador de borde**: línea de 28×76 dp al 50 %, expandida a 64×40 dp; tap para abrir,
+- **Indicador de borde**: línea de 28×76 dp al 50 %, expandida a 64×40 dp con **fondo al 50 %**; tap para abrir,
   tap en el micro para grabar, chevron para ocultar, arrastre vertical y cambio de borde.
   Funciona con `systemGestureExclusionRects` para que el gesto "atrás" no se coma el toque.
 - **Edición de selección**: selección de «murciélago» + instrucción «traducir al inglés» →
@@ -62,7 +62,7 @@ Spike de 2 semanas para validar VoiceFlow en Android **sin teclado/IME**:
   modelos; inferencia de 86 chars en **870–945 ms**. Pipeline WAV→ASR→IA→inserción: IA **1.250 ms**,
   `aiOk=true`; en vivo: IA **1.747 ms**, inserción 285 ms, `aiOk=true`. Si falla, se inserta el
   texto crudo.
-- **UI minimalista**: sin toasts de “Grabando/Transcribiendo/Insertado”. Pastilla de **64×40 dp**
+- **UI minimalista**: sin toasts de “Grabando/Transcribiendo/Insertado”. Pastilla de **64×40 dp con fondo al 50 %**
   ajustada a micro + chevron. Máximo dos iconos: en reposo **micro + chevron**; al grabar **solo
   la onda** (el micro desaparece); al enviar a la IA **solo el badge “AI”**; al terminar queda
   abierta esperando otra frase **(sin autocierre)**. Se oculta con el chevron, al cambiar a una

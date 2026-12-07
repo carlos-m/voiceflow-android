@@ -181,6 +181,10 @@ private fun VoiceFlowScreen(tick: Int) {
 
     val accessibilityEnabled = remember(tick) { isAccessibilityEnabled(context) }
     val serviceRunning = remember(tick) { VoiceFlowAccessibilityService.instance != null }
+
+    LaunchedEffect(accessibilityEnabled) {
+        if (accessibilityEnabled) AccessibilityReminder.cancel(context)
+    }
     val micGranted = remember(tick, permTick) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
@@ -871,7 +875,14 @@ private fun StatusCard(title: String, value: String, ok: Boolean, detail: String
     }
 }
 
-private fun isAccessibilityEnabled(context: Context): Boolean {
+internal fun isAccessibilityEnabled(context: Context): Boolean {
+    val global = Settings.Secure.getInt(
+        context.contentResolver,
+        Settings.Secure.ACCESSIBILITY_ENABLED,
+        0,
+    )
+    if (global != 1) return false
+
     val expected = ComponentName(context, VoiceFlowAccessibilityService::class.java)
     val manager = context.getSystemService(AccessibilityManager::class.java)
     val enabled = manager?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)

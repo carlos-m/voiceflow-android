@@ -485,8 +485,13 @@ Onboarding en la Activity:
 
 - explica qué hace el servicio y qué datos toca (solo localiza el campo y escribe);
 - botón a `Settings.ACTION_ACCESSIBILITY_SETTINGS`;
-- detecta el servicio activo con `AccessibilityManager` + `Settings.Secure`;
-- muestra el estado “ACTIVO/INACTIVO” y si la burbuja está conectada.
+- detecta el servicio activo con el interruptor global `ACCESSIBILITY_ENABLED`, `AccessibilityManager`
+  y `Settings.Secure`; el interruptor global manda, porque MIUI puede dejar el servicio en la lista
+  con la accesibilidad apagada;
+- muestra el estado “ACTIVO/INACTIVO” y si la burbuja está conectada;
+- al arrancar el teléfono o actualizar el APK, `BootReceiver` comprueba el estado y publica una
+  notificación que abre Accesibilidad con un toque. No puede reactivarlo por código (seguridad de
+  Android), pero evita que el usuario se quede sin saber por qué no aparece la burbuja.
 
 ### 7.3 Android 13+ “Allow restricted settings”
 

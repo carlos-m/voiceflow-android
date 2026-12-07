@@ -1,15 +1,17 @@
 # VoiceFlow Android Spike
 
-[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.4-public.apk)
+[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.5-public.apk)
 
 - APK firmado, ~151 MB, Android 8.0+ (API 26+), arm64-v8a/armeabi-v7a.
 - Incluye Whisper y funciona sin conexión. La IA es opcional y solo necesita red si la activas.
 - El APK público usa el **vocabulario de ejemplo**, no un vocabulario privado.
 - Necesita activar el servicio de Accesibilidad y conceder micrófono/notificaciones.
-- SHA-256 del APK: `36991084a117c4c2f9f5f4c1307d587bfd79b32a0c0fa249ca2292031e0eb4d7`
+- Si Xiaomi desactiva Accesibilidad al reiniciar o actualizar, la app muestra un aviso que abre
+  los ajustes con un toque.
+- SHA-256 del APK: `3f061500f6a6528de5e7985c42a08f475c469411fb893f1898997f281baf4f16`
 
 > El enlace apunta a la release de este repositorio. El APK se publica como
-> `VoiceFlow-Android-0.1.4-public.apk` (ver `PUBLISHING.md`).
+> `VoiceFlow-Android-0.1.5-public.apk` (ver `PUBLISHING.md`).
 
 ¿Windows? [Descargar VoiceFlow Windows](https://github.com/carlos-m/voiceflow-windows/releases/latest)
 
@@ -192,6 +194,10 @@ Después:
    **Allow restricted settings**, y vuelve a intentarlo.
 4. Abre WhatsApp/Chrome/Notas, enfoca un campo, toca la burbuja para grabar y otra vez para parar.
 5. Mantén pulsada la burbuja para abrir/cerrar el log sobre la app.
+
+Si tras reiniciar o actualizar la app aparece la notificación **“Activa VoiceFlow para dictar”**,
+toca la notificación: abre Accesibilidad. Xiaomi puede apagar el servicio y Android no permite
+que una app lo reactive sola.
 
 Para recoger evidencia (logcat + meminfo + captura) mientras haces las pruebas manuales:
 

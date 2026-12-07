@@ -45,6 +45,7 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        AccessibilityReminder.cancel(this)
 
         if (::overlay.isInitialized) {
             overlay.show()

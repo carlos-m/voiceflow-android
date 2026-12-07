@@ -16,6 +16,16 @@ import java.io.File
 class DebugCommandReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        when (intent.getStringExtra("cmd")) {
+            "a11y_notify" -> {
+                AccessibilityReminder.notifyIfDisabled(context)
+                return
+            }
+            "a11y_cancel" -> {
+                AccessibilityReminder.cancel(context)
+                return
+            }
+        }
         val service = VoiceFlowAccessibilityService.instance ?: return
         when (intent.getStringExtra("cmd")) {
             "insert" -> service.insertTestText(intent.getStringExtra("text") ?: "Texto de prueba VoiceFlow")

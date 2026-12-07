@@ -12,4 +12,9 @@
     <string name="notif_recording_text">Toca la burbuja para detener y transcribir.</string>
     <string name="notif_idle_title">VoiceFlow listo</string>
     <string name="notif_idle_text">Toca la línea del borde para dictar.</string>
+
+    <string name="notif_channel_accessibility">Accesibilidad</string>
+    <string name="notif_channel_accessibility_desc">Aviso cuando el servicio de accesibilidad está desactivado.</string>
+    <string name="notif_accessibility_title">Activa VoiceFlow para dictar</string>
+    <string name="notif_accessibility_text">El servicio de Accesibilidad está apagado. Toca aquí para activarlo.</string>
 </resources>

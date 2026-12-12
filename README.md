@@ -1,6 +1,9 @@
 # VoiceFlow Android Spike
 
-[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.5-public.apk)
+[⬇️ **Descargar VoiceFlow Android (APK)**](https://github.com/carlos-m/voiceflow-android/releases/latest/download/VoiceFlow-Android-0.1.6-public.apk)
+
+> **Cambio de firma:** esta versión usa un keystore público nuevo. Si tienes instalada una
+> versión anterior, desinstálala antes de instalar 0.1.6 (los ajustes y la clave de IA se pierden).
 
 - APK firmado, ~151 MB, Android 8.0+ (API 26+), arm64-v8a/armeabi-v7a.
 - Incluye Whisper y funciona sin conexión. La IA es opcional y solo necesita red si la activas.
@@ -8,10 +11,10 @@
 - Necesita activar el servicio de Accesibilidad y conceder micrófono/notificaciones.
 - Si Xiaomi desactiva Accesibilidad al reiniciar o actualizar, la app muestra un aviso que abre
   los ajustes con un toque.
-- SHA-256 del APK: `3f061500f6a6528de5e7985c42a08f475c469411fb893f1898997f281baf4f16`
+- SHA-256 del APK: `819eb43ed6bc49860d1bb3e462984e03590b93c995a9ffeb92e6643374bde9dd`
 
 > El enlace apunta a la release de este repositorio. El APK se publica como
-> `VoiceFlow-Android-0.1.5-public.apk` (ver `PUBLISHING.md`).
+> `VoiceFlow-Android-0.1.6-public.apk` (ver `PUBLISHING.md`).
 
 ¿Windows? [Descargar VoiceFlow Windows](https://github.com/carlos-m/voiceflow-windows/releases/latest)
 

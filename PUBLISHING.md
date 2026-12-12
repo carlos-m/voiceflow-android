@@ -33,17 +33,21 @@ público local `.private/voiceflow-public.jks` (ignorado por Git). Guarda ese ke
 `.private/voiceflow-public.properties` para firmar futuras actualizaciones; si se pierden, los
 usuarios tendrán que desinstalar e instalar de nuevo.
 
+**Cambio de firma en 0.1.6:** el keystore público se regeneró. Las instalaciones anteriores
+(firmadas con el keystore antiguo) deben desinstalarse una vez; a partir de 0.1.6 las siguientes
+actualizaciones se instalan encima con normalidad.
+
 ```powershell
 # 1. Compila sin el vocabulario privado
 Move-Item app\src\main\assets\vocabulary.local.txt .private\vocabulary.local.txt -Force
 .\gradlew.bat clean assembleRelease
 
 # 2. Firma con el keystore público (los valores están en .private\voiceflow-public.properties)
-#    Usa apksigner del build-tools 35.0.0.
+#    Usa apksigner del build-tools 35.0.0. Sin keystore.properties Gradle genera *-unsigned.apk.
 apksigner sign --ks .private\voiceflow-public.jks --ks-key-alias voiceflow `
   --ks-pass pass:<storePassword> --key-pass pass:<keyPassword> `
-  --out dist\VoiceFlow-Android-0.1.5-public.apk `
-  app\build\outputs\apk\release\app-release.apk
+  --out dist\VoiceFlow-Android-0.1.6-public.apk `
+  app\build\outputs\apk\release\app-release-unsigned.apk
 
 # 3. Comprueba que el APK solo lleva el vocabulario de ejemplo
 #    (assets/vocabulary.txt, sin assets/vocabulary.local.txt)
@@ -52,13 +56,13 @@ apksigner sign --ks .private\voiceflow-public.jks --ks-key-alias voiceflow `
 Move-Item .private\vocabulary.local.txt app\src\main\assets\vocabulary.local.txt -Force
 
 # 5. Publica el asset con el nombre exacto del README
-gh release create v0.1.5 dist\VoiceFlow-Android-0.1.5-public.apk `
-  --title "VoiceFlow Android 0.1.5" `
-  --notes "APK público sin vocabulario privado. Requiere Android 8.0+."
+gh release create v0.1.6 dist\VoiceFlow-Android-0.1.6-public.apk `
+  --title "VoiceFlow Android 0.1.6" `
+  --notes "Transcripción incremental por pausas. Cambio de firma: desinstala versiones anteriores."
 ```
 
 Después, sustituye `TU_USUARIO` y el nombre del repositorio en `README.md`. El enlace
-`releases/latest/download/VoiceFlow-Android-0.1.5-public.apk` funcionará cuando el asset exista.
+`releases/latest/download/VoiceFlow-Android-0.1.6-public.apk` funcionará cuando el asset exista.
 
 ## Ajustar los enlaces del README
 

@@ -21,8 +21,8 @@ android {
         applicationId = "com.voiceflow.spike"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.1.5-spike"
+        versionCode = 7
+        versionName = "0.1.6-spike"
 
         ndk {
             // Equipos de prueba: moviles ARM. El AAR tambien trae x86/x86_64 si hiciera falta un emulador.

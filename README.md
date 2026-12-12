@@ -21,7 +21,7 @@ Spike de 2 semanas para validar VoiceFlow en Android **sin teclado/IME**:
 - **Indicador de borde minimalista**: línea fina al 50 % de transparencia; al tocarla se expande a una pastilla con micro y **fondo al 50 % de transparencia**. Se arrastra, se ancla al borde izquierdo/derecho, el chevron apunta al borde y **no se cierra al terminar**. Se oculta si no hay un campo de texto enfocado y, al volver, recupera el estado que dejó el usuario (abierto o cerrado). **Sin mensajes de estado**: solo micro + onda al grabar y un badge “AI” al enviar a la IA.
 - Toque = grabar/parar; onda mientras graba, pulso mientras transcribe y badge AI mientras la IA trabaja.
 - `AudioRecord` 16 kHz mono PCM16; graba hasta que pulses stop (límite de seguridad de 10 min), sin guardar audio.
-- ASR local con **sherpa-onnx v2.0.3 (AAR oficial) + Whisper base int8 multilingual + Silero VAD**. El audio largo se trocea en ventanas de 25 s con solape para que Whisper no corte el final.
+- ASR local con **sherpa-onnx v2.0.3 (AAR oficial) + Whisper base int8 multilingual + Silero VAD**. El audio largo se trocea en ventanas de 25 s con solape para que Whisper no corte el final. Además, **mientras grabas se van transcribiendo los trozos ya cerrados**: se cortan en pausas naturales a partir de 5 s (máximo 10 s), así al parar solo queda la última frase.
 - **Corrección IA opcional solo texto** con OpenCode Go, xAI Grok, OpenAI o Anthropic Claude y el
   perfil Clarity de Windows. Guía de configuración: [`docs/PROVEEDORES_IA.md`](docs/PROVEEDORES_IA.md).
 - **Edición por voz de una selección**: selecciona texto en un campo editable y toca el micro;

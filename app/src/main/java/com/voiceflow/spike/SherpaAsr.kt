@@ -137,6 +137,56 @@ class SherpaAsr(private val context: Context) {
         }
     }
 
+    /**
+     * Transcribe una ventana ya troceada (≤30 s; en la práctica 20 s + 1 s de solape) sin
+     * volver a trocearla. Lo usa [StreamingTranscriber] mientras se sigue grabando.
+     */
+    fun transcribeSegment(samples: ShortArray, language: String): Outcome {
+        synchronized(lock) {
+            if (!ensureLoaded(language)) {
+                return Outcome(false, "", 0, loadMs, DeviceInfo.rssMb(), "No se pudo cargar el modelo ASR")
+            }
+            val rec = recognizer ?: return Outcome(false, "", 0, loadMs, DeviceInfo.rssMb(), "Reconocedor nulo")
+            if (samples.isEmpty()) {
+                return Outcome(false, "", 0, loadMs, DeviceInfo.rssMb(), "Audio vacío")
+            }
+            val started = SystemClock.elapsedRealtime()
+            return try {
+                val floats = FloatArray(samples.size) { samples[it] / 32768f }
+                var stream: com.k2fsa.sherpa.onnx.OfflineStream? = null
+                try {
+                    stream = rec.createStream()
+                    stream.acceptWaveform(floats, VoiceRecorder.SAMPLE_RATE)
+                    rec.decode(stream)
+                    val text = rec.getResult(stream).text.trim()
+                    SpikeLog.log(
+                        "ASR en vivo: ${samples.size * 1000L / VoiceRecorder.SAMPLE_RATE} ms -> " +
+                            "${text.length} chars en ${SystemClock.elapsedRealtime() - started} ms",
+                    )
+                    Outcome(
+                        ok = true,
+                        text = text,
+                        asrMs = SystemClock.elapsedRealtime() - started,
+                        loadMs = loadMs,
+                        rssMb = DeviceInfo.rssMb(),
+                    )
+                } finally {
+                    runCatching { stream?.release() }
+                }
+            } catch (t: Throwable) {
+                SpikeLog.log("ERROR ASR en vivo: ${t.javaClass.simpleName}: ${t.message}")
+                Outcome(
+                    ok = false,
+                    text = "",
+                    asrMs = SystemClock.elapsedRealtime() - started,
+                    loadMs = loadMs,
+                    rssMb = DeviceInfo.rssMb(),
+                    error = "${t.javaClass.simpleName}: ${t.message}",
+                )
+            }
+        }
+    }
+
     fun release() {
         synchronized(lock) {
             destroyRecognizer()

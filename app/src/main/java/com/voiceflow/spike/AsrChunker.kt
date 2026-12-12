@@ -46,6 +46,24 @@ object AsrChunker {
     }
 
     /**
+     * Corte para transcripcion incremental: busca un silencio cerca de [preferredEnd] sin bajar
+     * de [minEnd]. Se usa mientras se graba para cerrar un trozo sin cortar una palabra.
+     * Devuelve [preferredEnd] (acotado al audio) si no encuentra silencio.
+     */
+    fun quietCut(
+        samples: ShortArray,
+        preferredEnd: Int,
+        minEnd: Int,
+        sampleRate: Int,
+    ): Int {
+        if (samples.isEmpty() || sampleRate <= 0) return 0
+        val end = min(max(preferredEnd, 0), samples.size)
+        val floor = min(max(minEnd, 0), end)
+        if (end <= floor) return end
+        return quietBoundary(samples, end, floor, sampleRate)
+    }
+
+    /**
      * Busca el ultimo hueco de silencio en los 2 s anteriores al corte preferido. Si no hay,
      * corta en el punto fijo; el solape evita perder palabras.
      */
@@ -59,15 +77,16 @@ object AsrChunker {
         val searchStart = max(minEnd, preferredEnd - sampleRate * QUIET_SEARCH_SECONDS)
         var best = -1
         var i = preferredEnd - frame
-        while (i >= searchStart) {
+        while (i >= searchStart && i >= 0) {
+            val stop = min(i + frame, samples.size)
             var sum = 0.0
-            for (j in i until i + frame) {
+            for (j in i until stop) {
                 val v = samples[j] / 32768.0
                 sum += v * v
             }
-            val rms = sqrt(sum / frame)
+            val rms = sqrt(sum / (stop - i))
             if (rms < QUIET_THRESHOLD) {
-                best = i + frame / 2
+                best = i + (stop - i) / 2
                 break
             }
             i -= frame

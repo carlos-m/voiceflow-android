@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import java.util.concurrent.Executors
@@ -37,6 +38,10 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
 
     @Volatile
     private var pendingSelection: SelectionEditor.Selection? = null
+
+    /** ASR que transcribe trozos mientras se graba; vive solo durante la grabación. */
+    @Volatile
+    private var liveAsr: StreamingTranscriber? = null
 
     private var selectionCueReady = false
 
@@ -204,6 +209,8 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        liveAsr?.cancel()
+        liveAsr = null
         val rec = if (::recorder.isInitialized) recorder else null
         rec?.stop()
         if (::overlay.isInitialized) overlay.hide()
@@ -290,9 +297,30 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
         }
 
         startMicForeground()
+        val language = Prefs.language(this)
+        // El ASR en vivo transcribe cada trozo cerrado mientras se sigue grabando; al parar
+        // solo queda decodificar el resto y unir. Prioridad de fondo para no robar CPU al audio.
+        val live = StreamingTranscriber(
+            decode = { chunk ->
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                val outcome = asr.transcribeSegment(chunk, language)
+                if (outcome.ok) outcome.text else null
+            },
+            warmUp = {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                if (!asr.ensureLoaded(language)) {
+                    SpikeLog.log("ASR en vivo: no se pudo precargar el modelo")
+                }
+            },
+        )
+        liveAsr = live
         val started = recorder.start(object : VoiceRecorder.Listener {
             override fun onAmplitude(level: Float) {
                 overlay.setAmplitude(level)
+            }
+
+            override fun onChunk(samples: ShortArray, hadSpeech: Boolean) {
+                if (hadSpeech) live.submit(samples)
             }
 
             override fun onFinished(samples: ShortArray, reason: String, durationMs: Long, hadSpeech: Boolean) {
@@ -305,6 +333,8 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
         })
 
         if (!started) {
+            live.cancel()
+            liveAsr = null
             pendingSelection = null
             stopMicForeground()
             overlay.setState(BubbleView.State.ERROR)
@@ -324,6 +354,45 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
         }
     }
 
+    /**
+     * Aprovecha el texto ya transcrito durante la grabación ([live]) y solo decodifica lo que
+     * quedó pendiente. Si no hay texto útil, cae al camino completo de siempre.
+     */
+    private fun transcribeRecorded(
+        samples: ShortArray,
+        language: String,
+        live: StreamingTranscriber?,
+    ): SherpaAsr.Outcome {
+        if (live == null) {
+            SpikeLog.log("ASR incremental no disponible; transcribo el audio completo")
+            return asr.transcribe(samples, language)
+        }
+        val started = SystemClock.elapsedRealtime()
+        val result = live.finish()
+        val elapsed = SystemClock.elapsedRealtime() - started
+        SpikeLog.log(
+            "ASR incremental: ${result.chunks} trozos (${result.textChunks} con texto, " +
+                "${result.failed} sin texto) en $elapsed ms" +
+                (if (result.overflowed) " [cola desbordada]" else "") +
+                " -> ${result.text.length} chars",
+        )
+        if (result.overflowed) {
+            SpikeLog.log("ASR incremental incompleto; transcribo el audio completo")
+            return asr.transcribe(samples, language)
+        }
+        if (result.text.isNotBlank()) {
+            return SherpaAsr.Outcome(
+                ok = true,
+                text = result.text,
+                asrMs = elapsed,
+                loadMs = asr.loadMs,
+                rssMb = DeviceInfo.rssMb(),
+            )
+        }
+        SpikeLog.log("ASR incremental sin texto útil; reintento con el audio completo")
+        return asr.transcribe(samples, language)
+    }
+
     private fun onRecordingFinished(
         samples: ShortArray,
         reason: String,
@@ -336,9 +405,12 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
 
         val selectionEdit = pendingSelection
         pendingSelection = null
+        val live = liveAsr
+        liveAsr = null
 
         if (discardRecording) {
             discardRecording = false
+            live?.cancel()
             busy = false
             SpikeLog.log("Grabación descartada por seguridad (cambio a app sensible)")
             safeStatus(if (selectionEdit != null) "Modo seguro: edición descartada" else "Modo seguro: dictado descartado")
@@ -348,6 +420,7 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
 
         val verdict = SecurityPolicy.currentVerdict(this)
         if (verdict.blocked) {
+            live?.cancel()
             busy = false
             SpikeLog.log("SEGURIDAD: ${if (selectionEdit != null) "edición" else "dictado"} descartado (${verdict.reason})")
             overlay.setState(BubbleView.State.ERROR)
@@ -357,6 +430,7 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
         }
 
         if (samples.size < 1_600 || !hadSpeech) {
+            live?.cancel()
             busy = false
             overlay.setState(BubbleView.State.ERROR)
             val message = when {
@@ -378,7 +452,7 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
 
         if (selectionEdit != null) {
             worker.execute {
-                val outcome = asr.transcribe(samples, language)
+                val outcome = transcribeRecorded(samples, language, live)
                 if (!outcome.ok || outcome.text.isBlank()) {
                     val msg = outcome.error ?: "No se reconoció la instrucción"
                     SpikeLog.log("EDIT ASR sin texto: $msg; selección intacta")
@@ -415,7 +489,7 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
         }
 
         worker.execute {
-            val outcome = asr.transcribe(samples, language)
+            val outcome = transcribeRecorded(samples, language, live)
             if (!outcome.ok || outcome.text.isBlank()) {
                 val msg = outcome.error ?: "No se reconoció voz"
                 SpikeLog.log("ASR sin texto: $msg")
@@ -575,6 +649,8 @@ class VoiceFlowAccessibilityService : AccessibilityService() {
     }
 
     private fun onRecordingError(message: String) {
+        liveAsr?.cancel()
+        liveAsr = null
         stopMicForeground()
         busy = false
         overlay.setState(BubbleView.State.ERROR)

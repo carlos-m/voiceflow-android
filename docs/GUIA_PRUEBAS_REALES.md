@@ -84,6 +84,7 @@ METRIC dur=...ms asr=...ms insert=...ms total=...ms rss=...MB pss=...MB model=15
 - [ ] 10 s: texto correcto y latencia.
 - [ ] 20 s: texto correcto y latencia; comprobar que no se corta.
 - [ ] 45 s: debe aparecer `ASR chunk 1/2` y `ASR chunk 2/2`; el texto final debe incluir el final de la frase, sin duplicar el corte.
+- [ ] 120 s: mientras hablas deben aparecer líneas `ASR en vivo: …` con trozos de 5-10 s (se cierran al hacer una pausa); al parar, `ASR incremental: N trozos …` y el tiempo `asr=` debe ser mucho menor que antes (solo queda la última frase). El texto final debe ser correcto y sin frases duplicadas en los cortes.
 - [ ] Silencio: no debe transcribir ni insertar basura; debe avisar “No se detectó voz”.
 
 ## 4. Apps objetivo

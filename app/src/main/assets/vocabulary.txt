@@ -9,6 +9,8 @@ Kotlin
 Gradle
 Compose
 API
+IA
+AI
 SDK
 HTTP
 HTTPS

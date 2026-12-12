@@ -8,6 +8,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
@@ -19,6 +20,9 @@ import kotlin.math.sqrt
  * Silero VAD se usa solo para saber si hubo voz, no para cortar la grabacion.
  * Limite de seguridad: 10 min para evitar agotar memoria; no es un auto-stop normal.
  * No escribe audio en disco.
+ *
+ * Ademas del audio completo, entrega trozos ya cerrados mientras se graba
+ * ([Listener.onChunk]) para que el ASR pueda avanzar trabajo antes de parar.
  */
 class VoiceRecorder(private val context: Context) {
 
@@ -26,6 +30,13 @@ class VoiceRecorder(private val context: Context) {
         fun onAmplitude(level: Float)
         fun onFinished(samples: ShortArray, reason: String, durationMs: Long, hadSpeech: Boolean)
         fun onError(message: String)
+
+        /**
+         * Trozo de audio ya grabado y cerrado en un silencio. Se invoca en el hilo de audio
+         * antes de [onFinished]; debe ser rapido y no bloquear (solo encolar).
+         * [hadSpeech] indica si ese trozo concreto contiene voz.
+         */
+        fun onChunk(samples: ShortArray, hadSpeech: Boolean) {}
     }
 
     @Volatile
@@ -56,7 +67,7 @@ class VoiceRecorder(private val context: Context) {
         }
 
         val record = try {
-            buildRecord(max(minBuf, FRAME_SAMPLES * 2 * 4))
+            buildRecord(max(minBuf, FRAME_SAMPLES * 2 * 8))
         } catch (t: Throwable) {
             main.post { listener.onError("No se pudo crear AudioRecord: ${t.javaClass.simpleName}: ${t.message}") }
             return false
@@ -114,10 +125,16 @@ class VoiceRecorder(private val context: Context) {
     }
 
     private fun capture(record: AudioRecord, listener: Listener) {
+        // El ASR incremental compite por CPU: el hilo de audio va con prioridad de audio
+        // para que AudioRecord no pierda muestras mientras Whisper decodifica.
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         var total = ShortArray(SAMPLE_RATE * INITIAL_SECONDS)
         val frame = ShortArray(FRAME_SAMPLES)
         var count = 0
         var hadSpeech = false
+        var chunkStart = 0
+        var chunkHadSpeech = false
+        var silentSamples = 0
         var reason = "usuario"
         var error: String? = null
         val localVad = ensureVad()
@@ -168,7 +185,47 @@ class VoiceRecorder(private val context: Context) {
                         SpikeLog.log("VAD falló en caliente: ${t.message}")
                     }
                 }
-                if (voiced) hadSpeech = true
+                if (voiced) {
+                    hadSpeech = true
+                    chunkHadSpeech = true
+                }
+                // Los cortes por pausa usan solo energía: el VAD de Silero mantiene
+                // "hay voz" durante su hangover y retrasaría el cierre del trozo.
+                if (rms <= ENERGY_THRESHOLD) {
+                    silentSamples += toCopy
+                } else {
+                    silentSamples = 0
+                }
+
+                val chunkSamples = count - chunkStart
+                if (chunkHadSpeech &&
+                    chunkSamples >= LIVE_MIN_CHUNK_SAMPLES &&
+                    silentSamples >= LIVE_ENDPOINT_SILENCE_SAMPLES
+                ) {
+                    // Pausa natural: cerramos el trozo al final de la voz, no en mitad de una
+                    // frase. Al parar, solo quedará pendiente la última frase.
+                    val cut = count - silentSamples
+                    if (cut > chunkStart) {
+                        emitChunk(listener, total, chunkStart, cut, true)
+                        chunkStart = max(chunkStart + 1, cut - LIVE_OVERLAP_SAMPLES)
+                        chunkHadSpeech = false
+                        silentSamples = 0
+                    }
+                } else if (chunkSamples >= LIVE_CHUNK_SAMPLES) {
+                    // Sin pausa suficiente: se corta en el silencio más cercano al máximo.
+                    val cut = AsrChunker.quietCut(
+                        total,
+                        count,
+                        chunkStart + LIVE_MIN_CHUNK_SAMPLES,
+                        SAMPLE_RATE,
+                    )
+                    if (cut > chunkStart) {
+                        emitChunk(listener, total, chunkStart, cut, chunkHadSpeech)
+                        chunkStart = max(chunkStart + 1, cut - LIVE_OVERLAP_SAMPLES)
+                        chunkHadSpeech = false
+                        silentSamples = 0
+                    }
+                }
             }
 
             if (count >= MAX_SAFETY_SAMPLES) {
@@ -191,10 +248,31 @@ class VoiceRecorder(private val context: Context) {
             return
         }
 
+        // Resto de audio (incluye el solape): el ASR solo tendrá que transcribir esto al parar.
+        if (count > chunkStart) {
+            emitChunk(listener, total, chunkStart, count, chunkHadSpeech)
+        }
+
         val durationMs = count * 1000L / SAMPLE_RATE
         val samples = total.copyOf(count)
         SpikeLog.log("Audio: ${samples.size} muestras (${durationMs} ms), fin=$reason, voz=$hadSpeech")
         main.post { listener.onFinished(samples, reason, durationMs, hadSpeech) }
+    }
+
+    private fun emitChunk(
+        listener: Listener,
+        total: ShortArray,
+        start: Int,
+        end: Int,
+        hadSpeech: Boolean,
+    ) {
+        if (end <= start) return
+        val chunk = total.copyOfRange(start, end)
+        try {
+            listener.onChunk(chunk, hadSpeech)
+        } catch (t: Throwable) {
+            SpikeLog.log("Error entregando trozo de audio al ASR en vivo: ${t.message}")
+        }
     }
 
     private fun ensureVad(): Vad? {
@@ -234,5 +312,14 @@ class VoiceRecorder(private val context: Context) {
         private const val MAX_SAFETY_SECONDS = 600
         private const val MAX_SAFETY_SAMPLES = SAMPLE_RATE * MAX_SAFETY_SECONDS
         private const val ENERGY_THRESHOLD = 0.012
+
+        // Transcripción en vivo: los trozos se cierran en una pausa natural (0,6 s de silencio)
+        // a partir de 5 s, con un máximo de 10 s y 1 s de solape. Así al parar solo queda la
+        // última frase por transcribir.
+        private const val LIVE_CHUNK_SECONDS = 10
+        private const val LIVE_CHUNK_SAMPLES = SAMPLE_RATE * LIVE_CHUNK_SECONDS
+        private const val LIVE_OVERLAP_SAMPLES = SAMPLE_RATE
+        private const val LIVE_MIN_CHUNK_SAMPLES = SAMPLE_RATE * 5
+        private const val LIVE_ENDPOINT_SILENCE_SAMPLES = SAMPLE_RATE * 6 / 10
     }
 }

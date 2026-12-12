@@ -69,4 +69,26 @@ class AsrChunkerTest {
         assertEquals("", AsrChunker.mergeParts(emptyList()))
         assertEquals("", AsrChunker.mergeParts(listOf("", "   ")))
     }
+
+    @Test
+    fun quietCutCutsAtSilenceBeforePreferredEnd() {
+        val silence = ShortArray(200)
+        val cut = AsrChunker.quietCut(silence, preferredEnd = 200, minEnd = 10, sampleRate = 100)
+        assertTrue(cut in 197..200)
+    }
+
+    @Test
+    fun quietCutKeepsPreferredEndWhenAudioIsLoud() {
+        val loud = ShortArray(200) { 16384 }
+        assertEquals(200, AsrChunker.quietCut(loud, preferredEnd = 200, minEnd = 10, sampleRate = 100))
+        assertEquals(150, AsrChunker.quietCut(loud, preferredEnd = 150, minEnd = 10, sampleRate = 100))
+    }
+
+    @Test
+    fun quietCutClampsToAvailableAudio() {
+        val loud = ShortArray(50) { 16384 }
+        assertEquals(50, AsrChunker.quietCut(loud, preferredEnd = 50, minEnd = 50, sampleRate = 100))
+        assertEquals(50, AsrChunker.quietCut(loud, preferredEnd = 500, minEnd = 20, sampleRate = 100))
+        assertEquals(0, AsrChunker.quietCut(ShortArray(0), preferredEnd = 10, minEnd = 0, sampleRate = 100))
+    }
 }
